@@ -45,13 +45,15 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenSambutan }) => {
 
             {/* Primary Action Buttons */}
             <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
-              <button
-                onClick={() => onNavigate('pmbm')}
+              <a
+                href={db.pmbm.externalRegistrationUrl || db.settings.pmbmDirectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="px-6 py-3 text-sm font-semibold text-emerald-950 bg-amber-400 hover:bg-amber-300 rounded-lg shadow-md hover:shadow-lg transition-all flex items-center gap-2 group cursor-pointer"
               >
-                <span>Pendaftaran Santri Baru</span>
+                <span>Pendaftaran Santri Baru (PMBM)</span>
                 <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
-              </button>
+              </a>
 
               <button
                 onClick={() => onNavigate('profil')}
@@ -113,7 +115,7 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate, onOpenSambutan }) => {
         <div className="mt-12 pt-8 border-t border-emerald-900/60 grid grid-cols-2 lg:grid-cols-4 gap-6 text-emerald-100">
           <div className="space-y-1">
             <div className="text-2xl sm:text-3xl font-bold font-serif text-amber-400 tabular-nums">
-              A (Unggul)
+              {db.profile.accreditation || 'B'}
             </div>
             <div className="text-xs text-emerald-200/80">Akreditasi Resmi BAN-PDM</div>
           </div>

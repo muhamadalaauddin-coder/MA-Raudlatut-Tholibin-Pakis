@@ -357,18 +357,21 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, onOpenPMBM }) =>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
-            <button
-              onClick={onOpenPMBM}
+            <a
+              href={db.pmbm.externalRegistrationUrl || db.settings.pmbmDirectUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-lg text-xs font-bold shadow-md transition-colors flex items-center gap-2 cursor-pointer"
             >
               <BookOpen className="w-4 h-4" />
-              <span>Daftar Online Sekarang</span>
-            </button>
+              <span>Daftar di Portal PMBM Eksternal</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
             <button
               onClick={() => onNavigate('pmbm')}
               className="px-5 py-3 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-white rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
-              Syarat & Alur PMBM
+              Syarat & Informasi PMBM
             </button>
           </div>
         </div>

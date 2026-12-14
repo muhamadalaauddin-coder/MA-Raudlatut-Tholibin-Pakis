@@ -32,7 +32,12 @@ export const MadrasahProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const local = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (local) {
         const parsed = JSON.parse(local);
-        if (parsed && parsed.profile) return parsed;
+        if (parsed && parsed.profile) {
+          if (parsed.profile.accreditation === 'A (Unggul)' || !parsed.profile.accreditation) {
+            parsed.profile.accreditation = 'B';
+          }
+          return parsed;
+        }
       }
     } catch (e) {
       console.warn('Could not read from local storage:', e);
@@ -62,6 +67,9 @@ export const MadrasahProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (res.ok) {
           const serverData = await res.json();
           if (mounted && serverData && serverData.profile) {
+            if (serverData.profile.accreditation === 'A (Unggul)' || !serverData.profile.accreditation) {
+              serverData.profile.accreditation = 'B';
+            }
             setDb(serverData);
             localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverData));
           }

@@ -292,7 +292,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onNavigate, onOpenEdit
             Sertifikasi & Kredensial
           </div>
           <h2 className="text-2xl font-serif font-bold text-stone-900">
-            Status Legalitas & Akreditasi A (Unggul)
+            Status Legalitas & Akreditasi {db.profile.accreditation}
           </h2>
 
           <div className="space-y-4 text-sm text-stone-700 leading-relaxed">
@@ -300,7 +300,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onNavigate, onOpenEdit
               MA Raudlatut Tholibin Pakis Tayu beroperasi secara legal berdasarkan izin operasional resmi Kementerian Agama Republik Indonesia serta terdaftar dalam Pangkalan Data Pendidikan Islam (EMIS Kemenag) dan Kemendikbudristek (Dapodik/VervalSP).
             </p>
             <p>
-              Pada penilaian akreditasi Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM), MA Raudlatut Tholibin berhasil meraih predikat <strong>Akreditasi A (Unggul)</strong> yang membuktikan terpenuhinya standar mutu sarana prasarana, kurikulum, kualifikasi pendidik, dan capaian lulusan santri.
+              Pada penilaian akreditasi Badan Akreditasi Nasional Pendidikan Anak Usia Dini, Pendidikan Dasar, dan Pendidikan Menengah (BAN-PDM), MA Raudlatut Tholibin meraih predikat <strong>Akreditasi {db.profile.accreditation}</strong> yang membuktikan terpenuhinya standar mutu sarana prasarana, kurikulum, kualifikasi pendidik, dan capaian lulusan santri.
             </p>
           </div>
         </div>

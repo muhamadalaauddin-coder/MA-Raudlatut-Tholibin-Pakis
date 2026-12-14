@@ -1,91 +1,95 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useMadrasah } from '../../context/MadrasahContext';
-import { PMBMModal } from '../public/PMBMModal';
 import { 
   BookOpen, ExternalLink, Calendar, CheckCircle2, 
-  HelpCircle, Search, ShieldCheck, Download, Sparkles, Send, UserCheck 
+  ShieldCheck, Sparkles, Phone, ArrowUpRight, Copy, Check 
 } from 'lucide-react';
 
-interface PMBMViewProps {
-  onOpenModal: () => void;
-}
-
-export const PMBMView: React.FC<PMBMViewProps> = ({ onOpenModal }) => {
+export const PMBMView: React.FC = () => {
   const { db } = useMadrasah();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [trackingQuery, setTrackingQuery] = useState('');
-  const [trackedApplicant, setTrackedApplicant] = useState<any | null>(null);
-  const [trackingSearched, setTrackingSearched] = useState(false);
+  const [copied, setCopied] = React.useState(false);
 
-  const handleTrack = (e: React.FormEvent) => {
-    e.preventDefault();
-    setTrackingSearched(true);
-    if (!trackingQuery.trim()) {
-      setTrackedApplicant(null);
-      return;
-    }
+  const pmbmUrl = db.pmbm.externalRegistrationUrl || db.settings.pmbmDirectUrl || 'https://ma.robinpakis.sch.id/pmbm';
 
-    const clean = trackingQuery.trim().toLowerCase();
-    const found = (db.applicants || []).find(
-      (app) => app.registrationNumber.toLowerCase() === clean || app.nik === clean || app.nisn === clean || app.fullName.toLowerCase().includes(clean)
-    );
-    setTrackedApplicant(found || null);
-  };
-
-  const getStatusLabel = (status: string) => {
-    switch (status) {
-      case 'registered': return <span className="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-semibold">Menunggu Verifikasi Berkas</span>;
-      case 'verified': return <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold">Berkas Terverifikasi / Siap Tes</span>;
-      case 'accepted': return <span className="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-semibold">Selamat! Anda Diterima</span>;
-      case 'waiting': return <span className="bg-stone-100 text-stone-700 px-3 py-1 rounded-full text-xs font-semibold">Daftar Cadangan</span>;
-      case 'rejected': return <span className="bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-xs font-semibold">Belum Memenuhi Syarat</span>;
-      default: return <span className="bg-stone-100 text-stone-700 px-3 py-1 rounded-full text-xs font-semibold">Terkirim</span>;
-    }
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(pmbmUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 lg:py-16 space-y-12">
       {/* Top Banner */}
-      <div className="bg-emerald-950 text-white rounded-2xl p-8 sm:p-12 border border-emerald-900 shadow-md">
-        <div className="max-w-3xl space-y-4">
+      <div className="bg-emerald-950 text-white rounded-2xl p-8 sm:p-12 border border-emerald-900 shadow-md relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-emerald-800/30 blur-3xl pointer-events-none"></div>
+
+        <div className="max-w-3xl space-y-4 relative z-10">
           <div className="text-xs uppercase tracking-widest text-amber-400 font-semibold flex items-center gap-2">
             <BookOpen className="w-4 h-4" />
-            <span>Penerimaan Murid Baru Madrasah (PMBM)</span>
+            <span>Penerimaan Murid Baru Madrasah (PMBM) Terpadu</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif font-bold text-white">
             Pendaftaran Santri Baru Tahun Pelajaran {db.pmbm.academicYear}
           </h1>
           <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed font-light">
-            Bergabunglah bersama keluarga besar MA Raudlatut Tholibin Pakis Tayu Pati. Menjadi generasi berakhlak mulia, unggul dalam sains, dan terampil mandiri di tengah masyarakat.
+            Seluruh rangkaian pendaftaran, seleksi berkas, dan pemilihan program keahlian MA Raudlatut Tholibin Pakis Tayu dilayani secara terpusat melalui sistem PMBM online resmi madrasah.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => setModalOpen(true)}
-              className="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-lg text-xs font-bold shadow-md transition-colors flex items-center gap-2 cursor-pointer"
+          {/* Primary Action to External PMBM */}
+          <div className="pt-4 flex flex-wrap items-center gap-3">
+            <a
+              href={pmbmUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-xl text-xs sm:text-sm font-bold shadow-lg hover:shadow-xl transition-all flex items-center gap-2.5 cursor-pointer transform hover:-translate-y-0.5"
             >
-              <Send className="w-4 h-4" />
-              <span>Isi Formulir Pendaftaran Online</span>
-            </button>
+              <BookOpen className="w-4 h-4" />
+              <span>Buka Website Resmi PMBM Online</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
 
-            {db.pmbm.externalRegistrationUrl && (
-              <a
-                href={db.pmbm.externalRegistrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-3 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-white rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>Buka Portal PMBM Eksternal</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            )}
+            <button
+              onClick={handleCopyLink}
+              className="px-4 py-3.5 bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-700 text-emerald-200 rounded-xl text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer"
+              title="Salin Tautan Website PMBM"
+            >
+              {copied ? <Check className="w-4 h-4 text-amber-400" /> : <Copy className="w-4 h-4" />}
+              <span>{copied ? 'Tautan Disalin!' : 'Salin Tautan PMBM'}</span>
+            </button>
           </div>
         </div>
       </div>
 
+      {/* External Portal Callout Banner */}
+      <div className="p-5 sm:p-6 bg-amber-50/90 border border-amber-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-amber-600" />
+          </div>
+          <div>
+            <div className="text-xs font-bold text-amber-950 uppercase tracking-wide">
+              Sistem Pendaftaran Mandiri Eksternal
+            </div>
+            <div className="text-xs text-amber-900 mt-0.5">
+              Alamat Resmi: <span className="font-mono font-semibold text-emerald-950 underline">{pmbmUrl}</span>
+            </div>
+          </div>
+        </div>
+
+        <a
+          href={pmbmUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-4 py-2 bg-emerald-900 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800 transition-colors flex items-center gap-1.5 shrink-0"
+        >
+          <span>Akses Portal Sekarang</span>
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
       {/* 2-Column: Gelombang & Persyaratan */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left: Gelombang Pendaftaran */}
+        {/* Left: Gelombang Pendaftaran & Alur */}
         <div className="lg:col-span-7 space-y-6">
           <div>
             <span className="text-xs uppercase tracking-wider font-semibold text-emerald-800">
@@ -137,7 +141,7 @@ export const PMBMView: React.FC<PMBMViewProps> = ({ onOpenModal }) => {
           <div className="bg-stone-50 rounded-2xl p-6 border border-stone-200/80 space-y-3">
             <h4 className="font-serif font-bold text-base text-stone-900 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-              <span>Petunjuk Alur Pendaftaran</span>
+              <span>Petunjuk Alur Pendaftaran di Website PMBM</span>
             </h4>
             <div className="text-xs text-stone-700 leading-relaxed whitespace-pre-line">
               {db.pmbm.registrationGuide}
@@ -145,95 +149,60 @@ export const PMBMView: React.FC<PMBMViewProps> = ({ onOpenModal }) => {
           </div>
         </div>
 
-        {/* Right: Persyaratan & Tracking Box */}
+        {/* Right: Persyaratan & Kontak */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Tracking Status Box */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200/90 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
-              <UserCheck className="w-4 h-4 text-emerald-700" />
-              <span>Cek Status Pendaftaran</span>
-            </div>
-            <h3 className="font-serif font-bold text-lg text-stone-900">
-              Lacak Berkas Calon Santri
-            </h3>
-            <p className="text-xs text-stone-600">
-              Masukkan Nomor Registrasi (contoh: <code>PMBM-2026-001</code>) atau NIK Anda:
-            </p>
-
-            <form onSubmit={handleTrack} className="flex gap-2">
-              <input
-                type="text"
-                placeholder="No. Registrasi / NIK"
-                value={trackingQuery}
-                onChange={(e) => setTrackingQuery(e.target.value)}
-                className="flex-1 px-3 py-2 text-xs border border-stone-300 rounded-lg focus:ring-1 focus:ring-emerald-700"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 bg-emerald-900 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800 transition-colors"
-              >
-                Cari
-              </button>
-            </form>
-
-            {/* Tracking Result */}
-            {trackingSearched && (
-              <div className="pt-2">
-                {trackedApplicant ? (
-                  <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-emerald-950">{trackedApplicant.fullName}</span>
-                      {getStatusLabel(trackedApplicant.status)}
-                    </div>
-                    <div className="text-stone-600">
-                      No. Reg: <strong>{trackedApplicant.registrationNumber}</strong> · Asal: {trackedApplicant.previousSchool}
-                    </div>
-                    <div className="text-stone-600">
-                      Peminatan: {trackedApplicant.chosenProgram} ({trackedApplicant.boardingOption})
-                    </div>
-                    {trackedApplicant.notes && (
-                      <div className="text-[11px] text-emerald-800 bg-white p-2 rounded border border-emerald-200">
-                        Catatan: {trackedApplicant.notes}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="p-3 bg-rose-50 text-rose-800 rounded-xl border border-rose-200 text-xs">
-                    Data calon santri dengan kata kunci tersebut tidak ditemukan. Pastikan nomor registrasi atau NIK sudah benar.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
           {/* Persyaratan Card */}
-          <div className="bg-white rounded-2xl p-6 border border-stone-200/90 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-6 sm:p-7 border border-stone-200/90 shadow-xs space-y-4">
             <h3 className="font-serif font-bold text-lg text-stone-900 flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-800" />
-              <span>Persyaratan Berkas</span>
+              <span>Persyaratan Berkas Pendaftaran</span>
             </h3>
 
-            <ul className="space-y-2 text-xs text-stone-700">
+            <p className="text-xs text-stone-600">
+              Calon peserta didik menyiapkan berkas fisik atau pindaian (scan) untuk diunggah pada portal PMBM eksternal:
+            </p>
+
+            <ul className="space-y-2.5 text-xs text-stone-700">
               {db.pmbm.requirements.map((req, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                <li key={idx} className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                   <span>{req}</span>
                 </li>
               ))}
             </ul>
 
-            <div className="pt-3 border-t border-stone-100 text-xs text-stone-500">
-              Narahubung Panitia: <strong>{db.pmbm.contactPersonPhone}</strong>
+            <div className="pt-4 border-t border-stone-100 space-y-3">
+              <a
+                href={pmbmUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs transition-colors"
+              >
+                <span>Daftar di Portal PMBM Eksternal</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+
+              <div className="text-[11px] text-stone-500 text-center flex items-center justify-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Narahubung Panitia: <strong>{db.pmbm.contactPersonPhone}</strong></span>
+              </div>
             </div>
+          </div>
+
+          {/* Asrama PP Nurul Falah Box */}
+          <div className="bg-emerald-950 text-white rounded-2xl p-6 border border-emerald-900 space-y-3">
+            <div className="text-xs uppercase tracking-wider text-amber-400 font-semibold">
+              Opsi Mondok / Asrama
+            </div>
+            <h4 className="font-serif font-bold text-base text-white">
+              Pondok Pesantren Nurul Falah Pakis Tayu
+            </h4>
+            <p className="text-xs text-emerald-200/90 leading-relaxed">
+              Santri putra dan putri dapat memilih opsi bertempat tinggal di asrama pondok pesantren mitra madrasah dengan bimbingan akhlak 24 jam dan kajian kitab salaf intensif.
+            </p>
           </div>
         </div>
       </div>
-
-      {/* Direct Registration Modal */}
-      <PMBMModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-      />
     </div>
   );
 };

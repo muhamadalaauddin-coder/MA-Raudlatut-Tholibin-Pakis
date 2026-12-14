@@ -6,7 +6,7 @@ export const initialDatabase: DatabaseState = {
     shortName: "MA Raudlatut Tholibin",
     nsm: "131233180026",
     npsn: "20363214",
-    accreditation: "A (Unggul)",
+    accreditation: "B",
     address: "Jl. Raya Tayu–Pati KM 03, Desa Pakis",
     subdistrict: "Kecamatan Tayu",
     district: "Kabupaten Pati",
@@ -452,7 +452,12 @@ Delegasi yang diberangkatkan antara lain Muhammad Zidan Al-Faqih (peserta TIMO H
       category: "Prestasi",
       thumbnailUrl: "/src/assets/images/achievement_students_trophy_1797217770178.jpg",
       status: "published",
-      views: 348
+      views: 348,
+      photos: [
+        "/src/assets/images/achievement_students_trophy_1797217770178.jpg",
+        "/src/assets/images/hero_madrasah_building_1797217769249.jpg",
+        "/src/assets/images/religious_salaf_study_1797217771381.jpg"
+      ]
     },
     {
       id: "news-2",
@@ -469,7 +474,11 @@ Selain untuk ujian berkala, laboratorium komputer aktif dipakai untuk pelatihan 
       category: "Kegiatan Sekolah",
       thumbnailUrl: "/src/assets/images/facility_computer_lab_1797217770726.jpg",
       status: "published",
-      views: 295
+      views: 295,
+      photos: [
+        "/src/assets/images/facility_computer_lab_1797217770726.jpg",
+        "/src/assets/images/hero_madrasah_building_1797217769249.jpg"
+      ]
     },
     {
       id: "news-3",

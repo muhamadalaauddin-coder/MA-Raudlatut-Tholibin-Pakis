@@ -1,6 +1,6 @@
 import React from 'react';
 import { NewsArticle } from '../../types';
-import { Calendar, User, Eye, ArrowRight } from 'lucide-react';
+import { Calendar, User, Eye, ArrowRight, Camera } from 'lucide-react';
 
 interface NewsCardProps {
   article: NewsArticle;
@@ -27,6 +27,12 @@ export const NewsCard: React.FC<NewsCardProps> = ({ article, onClick }) => {
         <div className="absolute top-3 left-3 px-2 py-0.5 rounded text-[10.5px] font-semibold bg-emerald-950/85 backdrop-blur-xs text-amber-300 border border-emerald-800/60">
           {article.category}
         </div>
+        {article.photos && article.photos.length > 0 && (
+          <div className="absolute top-3 right-3 px-2 py-0.5 rounded text-[10.5px] font-semibold bg-black/70 backdrop-blur-xs text-white flex items-center gap-1 shadow-xs">
+            <Camera className="w-3 h-3 text-amber-300" />
+            <span>+{article.photos.length} Foto</span>
+          </div>
+        )}
       </div>
 
       {/* Content */}

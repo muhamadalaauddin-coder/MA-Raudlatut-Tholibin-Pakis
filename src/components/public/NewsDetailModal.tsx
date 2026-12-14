@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NewsArticle } from '../../types';
-import { X, Calendar, User, Eye, Share2, Tag, BookOpen } from 'lucide-react';
+import { X, Calendar, User, Eye, Camera, ZoomIn } from 'lucide-react';
 
 interface NewsDetailModalProps {
   article: NewsArticle | null;
@@ -8,6 +8,8 @@ interface NewsDetailModalProps {
 }
 
 export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({ article, onClose }) => {
+  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+
   if (!article) return null;
 
   return (
@@ -56,12 +58,13 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({ article, onClo
           </div>
 
           {/* Featured Image */}
-          <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-stone-100 shadow-xs">
+          <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-stone-100 shadow-xs relative">
             <img
               src={article.thumbnailUrl}
               alt={article.title}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover cursor-pointer"
+              onClick={() => setLightboxPhoto(article.thumbnailUrl)}
             />
           </div>
 
@@ -74,6 +77,36 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({ article, onClo
           <div className="prose prose-stone max-w-none text-stone-800 text-[15px] leading-relaxed whitespace-pre-line">
             {article.content}
           </div>
+
+          {/* Additional Documentation Photos Gallery */}
+          {article.photos && article.photos.length > 0 && (
+            <div className="pt-6 border-t border-stone-200 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-stone-900 uppercase tracking-wider">
+                <Camera className="w-4 h-4 text-emerald-700" />
+                <span>Dokumentasi Foto Kegiatan ({article.photos.length} Foto)</span>
+              </div>
+              <p className="text-xs text-stone-500">Klik pada foto untuk memperbesar tampilan.</p>
+              
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {article.photos.map((photo, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => setLightboxPhoto(photo)}
+                    className="group relative aspect-[4/3] rounded-xl overflow-hidden border border-stone-200 bg-stone-100 cursor-pointer shadow-xs hover:shadow-md transition-all"
+                  >
+                    <img
+                      src={photo}
+                      alt={`${article.title} - Dokumentasi ${idx + 1}`}
+                      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                      <ZoomIn className="w-5 h-5 text-amber-300" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -88,6 +121,28 @@ export const NewsDetailModal: React.FC<NewsDetailModalProps> = ({ article, onClo
         </div>
 
       </div>
+
+      {/* Lightbox Modal */}
+      {lightboxPhoto && (
+        <div 
+          onClick={() => setLightboxPhoto(null)}
+          className="fixed inset-0 z-60 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer"
+        >
+          <div className="relative max-w-4xl max-h-[85vh] overflow-hidden rounded-xl shadow-2xl">
+            <button
+              onClick={() => setLightboxPhoto(null)}
+              className="absolute top-3 right-3 text-white bg-black/60 hover:bg-black/90 p-2 rounded-full transition-colors z-10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={lightboxPhoto}
+              alt="Perbesar Foto"
+              className="w-full h-full max-h-[85vh] object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

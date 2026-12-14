@@ -7,7 +7,8 @@ import {
   Settings, KeyRound, Download, Upload, RotateCcw, 
   LogOut, Plus, Edit, Trash2, Save, CheckCircle, 
   AlertCircle, ExternalLink, Eye, ArrowLeft, Search, 
-  ShieldCheck, ArrowUpDown
+  ShieldCheck, ArrowUpDown, Camera, RefreshCw, X, Link as LinkIcon,
+  UploadCloud, Check, Filter
 } from 'lucide-react';
 import { Facility, Achievement, Program, NewsArticle, Announcement, GalleryItem, PMBMApplicant } from '../../types';
 
@@ -54,6 +55,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
 
   // Media upload input
   const [uploadCategory, setUploadCategory] = useState('Gedung dan lingkungan madrasah');
+
+  // Media Library state
+  const [isAddingMedia, setIsAddingMedia] = useState(false);
+  const [newMediaForm, setNewMediaForm] = useState({
+    title: '',
+    category: 'Gedung dan lingkungan madrasah',
+    imageUrl: '',
+    caption: ''
+  });
+  const [replacingMediaItem, setReplacingMediaItem] = useState<GalleryItem | null>(null);
+  const [replacingImageUrl, setReplacingImageUrl] = useState('');
+  const [replacingTitle, setReplacingTitle] = useState('');
+  const [replacingCategory, setReplacingCategory] = useState('');
+  const [replacingCaption, setReplacingCaption] = useState('');
+  const [mediaCategoryFilter, setMediaCategoryFilter] = useState('Semua');
+
+  // News photo input state
+  const [newsPhotoInputUrl, setNewsPhotoInputUrl] = useState('');
 
   // Menu items list
   const sidebarMenus = [
@@ -291,6 +310,189 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
     showToast('Password admin berhasil diubah!');
   };
 
+  // News Documentation Photos Handlers
+  const handleNewsPhotosFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result as string;
+        const res = await uploadMedia(file.name, base64, 'Kegiatan siswa');
+        const url = res.url || base64;
+        setEditingItem((prev: any) => ({
+          ...prev,
+          photos: [...(prev?.photos || []), url]
+        }));
+      };
+      reader.readAsDataURL(file);
+    });
+
+    showToast(`${files.length} foto dokumentasi ditambahkan`);
+    e.target.value = '';
+  };
+
+  const handleAddNewsPhotoUrl = () => {
+    if (!newsPhotoInputUrl.trim()) return;
+    setEditingItem((prev: any) => ({
+      ...prev,
+      photos: [...(prev?.photos || []), newsPhotoInputUrl.trim()]
+    }));
+    setNewsPhotoInputUrl('');
+    showToast('Foto URL berhasil ditambahkan ke artikel');
+  };
+
+  const handleRemoveNewsPhoto = (photoIdx: number) => {
+    setEditingItem((prev: any) => ({
+      ...prev,
+      photos: (prev?.photos || []).filter((_: any, idx: number) => idx !== photoIdx)
+    }));
+    showToast('Foto dokumentasi dihapus');
+  };
+
+  const handleSetNewsThumbnail = (photoUrl: string) => {
+    setEditingItem((prev: any) => ({
+      ...prev,
+      thumbnailUrl: photoUrl
+    }));
+    showToast('Foto disetel sebagai thumbnail utama artikel');
+  };
+
+  const handleNewsThumbnailUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result as string;
+      const res = await uploadMedia(file.name, base64, 'Kegiatan siswa');
+      const url = res.url || base64;
+      setEditingItem((prev: any) => ({
+        ...prev,
+        thumbnailUrl: url
+      }));
+      showToast('Thumbnail sampul diperbarui!');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Media Library CRUD Handlers
+  const handleSaveNewMedia = async () => {
+    if (!newMediaForm.imageUrl.trim()) {
+      showToast('Harap unggah berkas foto atau masukkan URL foto');
+      return;
+    }
+    const newItem: GalleryItem = {
+      id: 'gal-' + Date.now(),
+      title: newMediaForm.title.trim() || 'Dokumentasi Madrasah',
+      category: newMediaForm.category as any,
+      imageUrl: newMediaForm.imageUrl.trim(),
+      caption: newMediaForm.caption.trim() || 'Dokumentasi MA Raudlatut Tholibin Pakis Tayu',
+      date: new Date().toISOString().split('T')[0],
+      order: (db.gallery || []).length + 1
+    };
+
+    await updateDatabase(
+      (prev) => ({
+        ...prev,
+        gallery: [newItem, ...(prev.gallery || [])]
+      }),
+      `Menambahkan foto "${newItem.title}" ke Media Library`,
+      'Media Library'
+    );
+
+    setIsAddingMedia(false);
+    setNewMediaForm({ title: '', category: 'Gedung dan lingkungan madrasah', imageUrl: '', caption: '' });
+    showToast(`Foto "${newItem.title}" berhasil ditambahkan ke Media Library`);
+  };
+
+  const handleNewMediaFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result as string;
+      const res = await uploadMedia(file.name, base64, newMediaForm.category);
+      const url = res.url || base64;
+      setNewMediaForm(prev => ({
+        ...prev,
+        title: prev.title || file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' '),
+        imageUrl: url
+      }));
+      showToast(`Berkas "${file.name}" siap disimpan!`);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleStartReplaceMedia = (item: GalleryItem) => {
+    setReplacingMediaItem(item);
+    setReplacingImageUrl(item.imageUrl);
+    setReplacingTitle(item.title);
+    setReplacingCategory(item.category);
+    setReplacingCaption(item.caption || '');
+  };
+
+  const handleSaveReplaceMedia = async () => {
+    if (!replacingMediaItem) return;
+    if (!replacingImageUrl.trim()) {
+      showToast('URL foto pengganti tidak boleh kosong');
+      return;
+    }
+
+    await updateDatabase(
+      (prev) => ({
+        ...prev,
+        gallery: (prev.gallery || []).map((g) =>
+          g.id === replacingMediaItem.id
+            ? {
+                ...g,
+                imageUrl: replacingImageUrl.trim(),
+                title: replacingTitle.trim() || g.title,
+                category: (replacingCategory as any) || g.category,
+                caption: replacingCaption.trim()
+              }
+            : g
+        )
+      }),
+      `Mengganti foto media "${replacingTitle || replacingMediaItem.title}"`,
+      'Media Library'
+    );
+
+    setReplacingMediaItem(null);
+    showToast('Foto media berhasil diganti dan disimpan!');
+  };
+
+  const handleReplaceFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result as string;
+      const res = await uploadMedia(file.name, base64, replacingCategory || 'Gedung dan lingkungan madrasah');
+      const url = res.url || base64;
+      setReplacingImageUrl(url);
+      showToast(`Foto baru "${file.name}" siap disimpan!`);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDeleteMediaItem = async (id: string, title: string) => {
+    if (!confirm(`Apakah Anda yakin ingin menghapus foto "${title}" dari Media Library?`)) return;
+
+    await updateDatabase(
+      (prev) => ({
+        ...prev,
+        gallery: (prev.gallery || []).filter((g) => g.id !== id)
+      }),
+      `Menghapus foto "${title}" dari Media Library`,
+      'Media Library'
+    );
+    showToast(`Foto "${title}" berhasil dihapus dari Media Library`);
+  };
+
   // 11. Media Library Upload
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -300,9 +502,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
     reader.onload = async () => {
       const base64 = reader.result as string;
       const res = await uploadMedia(file.name, base64, uploadCategory);
-      if (res.success && res.url) {
-        showToast(`File "${file.name}" berhasil diunggah ke Media Library!`);
-      }
+      const url = res.url || base64;
+      const newItem: GalleryItem = {
+        id: 'gal-' + Date.now(),
+        title: file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' '),
+        category: uploadCategory as any,
+        imageUrl: url,
+        caption: 'Diunggah melalui media uploader madrasah',
+        date: new Date().toISOString().split('T')[0],
+        order: (db.gallery || []).length + 1
+      };
+      await updateDatabase(
+        (prev) => ({
+          ...prev,
+          gallery: [newItem, ...(prev.gallery || [])]
+        }),
+        `Mengunggah berkas foto "${newItem.title}" ke Media Library`,
+        'Media Library'
+      );
+      showToast(`File "${file.name}" berhasil diunggah ke Media Library!`);
     };
     reader.readAsDataURL(file);
   };
@@ -1209,7 +1427,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                       category: 'Kegiatan Sekolah',
                       thumbnailUrl: '/src/assets/images/hero_madrasah_building_1797217769249.jpg',
                       status: 'published',
-                      views: 0
+                      views: 0,
+                      photos: []
                     });
                     setIsCreating(true);
                   }}
@@ -1286,6 +1505,141 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                       </select>
                     </div>
 
+                    {/* Main Thumbnail / Sampul Berita */}
+                    <div className="sm:col-span-2 p-3 bg-white rounded-lg border border-stone-200 space-y-2">
+                      <label className="block font-semibold text-stone-800">
+                        Foto Sampul Utama / Thumbnail Artikel *
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                        <div className="w-24 h-16 rounded-md bg-stone-100 overflow-hidden border border-stone-200 shrink-0">
+                          {editingItem.thumbnailUrl ? (
+                            <img
+                              src={editingItem.thumbnailUrl}
+                              alt="Thumbnail preview"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-stone-400 text-[10px]">
+                              Tanpa Foto
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 space-y-1.5 w-full">
+                          <input
+                            type="text"
+                            value={editingItem.thumbnailUrl || ''}
+                            onChange={(e) => setEditingItem({ ...editingItem, thumbnailUrl: e.target.value })}
+                            placeholder="URL foto sampul utama (atau unggah berkas)"
+                            className="w-full px-3 py-1.5 border border-stone-300 rounded-lg text-xs"
+                          />
+                          <div className="flex items-center gap-2">
+                            <label className="cursor-pointer px-3 py-1 bg-emerald-800 hover:bg-emerald-700 text-white rounded text-[11px] font-medium flex items-center gap-1">
+                              <UploadCloud className="w-3.5 h-3.5" />
+                              <span>Pilih File Sampul dari Komputer</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleNewsThumbnailUpload}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Multi-Photo Documentation Gallery */}
+                    <div className="sm:col-span-2 p-4 bg-white rounded-lg border border-emerald-200 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-2">
+                        <div>
+                          <div className="font-bold text-stone-900 flex items-center gap-1.5">
+                            <Camera className="w-4 h-4 text-emerald-800" />
+                            <span>Foto-Foto Dokumentasi Berita ({(editingItem.photos || []).length} Foto)</span>
+                          </div>
+                          <p className="text-[11px] text-stone-500 mt-0.5">
+                            Unggah foto kegiatan untuk ditampilkan dalam galeri interaktif dengan pembesar (lightbox) di artikel publik.
+                          </p>
+                        </div>
+                        <label className="cursor-pointer px-3.5 py-1.5 bg-emerald-900 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 self-start sm:self-auto shadow-xs">
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Unggah Foto dari Komputer</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={handleNewsPhotosFileUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      {/* Add by URL input */}
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newsPhotoInputUrl}
+                          onChange={(e) => setNewsPhotoInputUrl(e.target.value)}
+                          placeholder="Atau tempel tautan/URL foto dokumentasi di sini..."
+                          className="flex-1 px-3 py-1.5 border border-stone-300 rounded-lg text-xs"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddNewsPhotoUrl();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddNewsPhotoUrl}
+                          className="px-3 py-1.5 bg-stone-200 hover:bg-stone-300 text-stone-800 font-medium rounded-lg text-xs"
+                        >
+                          Tambah URL
+                        </button>
+                      </div>
+
+                      {/* Photos List Grid */}
+                      {(editingItem.photos || []).length > 0 ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-1">
+                          {(editingItem.photos || []).map((photo: string, pIdx: number) => (
+                            <div key={pIdx} className="relative group rounded-lg overflow-hidden border border-stone-200 bg-stone-50 shadow-xs">
+                              <div className="aspect-[4/3] w-full overflow-hidden">
+                                <img
+                                  src={photo}
+                                  alt={`Dokumentasi ${pIdx + 1}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="p-1.5 bg-white space-y-1">
+                                <div className="text-[10px] text-stone-500 font-mono">Foto #{pIdx + 1}</div>
+                                <div className="flex items-center justify-between gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSetNewsThumbnail(photo)}
+                                    title="Jadikan Foto Sampul Utama"
+                                    className="px-1.5 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded text-[9.5px] font-semibold"
+                                  >
+                                    Set Sampul
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveNewsPhoto(pIdx)}
+                                    title="Hapus Foto Ini"
+                                    className="p-1 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="py-4 text-center border-2 border-dashed border-stone-200 rounded-lg text-stone-400 text-xs">
+                          Belum ada foto dokumentasi tambahan. Klik "Unggah Foto dari Komputer" atau tempel URL untuk menambahkan foto.
+                        </div>
+                      )}
+                    </div>
+
                     <div className="sm:col-span-2">
                       <label className="block font-semibold mb-1">Ringkasan / Excerpt</label>
                       <textarea
@@ -1340,7 +1694,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                   <tbody className="divide-y divide-stone-200">
                     {db.news.map((item) => (
                       <tr key={item.id} className="hover:bg-stone-50">
-                        <td className="p-3 font-semibold text-stone-900 max-w-xs truncate">{item.title}</td>
+                        <td className="p-3 font-semibold text-stone-900 max-w-xs truncate">
+                          <div>{item.title}</div>
+                          {item.photos && item.photos.length > 0 && (
+                            <div className="text-[10px] text-emerald-700 font-medium flex items-center gap-1 mt-0.5">
+                              <Camera className="w-3 h-3" />
+                              <span>{item.photos.length} foto dokumentasi</span>
+                            </div>
+                          )}
+                        </td>
                         <td className="p-3">{item.category}</td>
                         <td className="p-3 font-mono">{item.publishDate}</td>
                         <td className="p-3">{item.author}</td>
@@ -1353,7 +1715,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                         </td>
                         <td className="p-3 text-right space-x-2">
                           <button
-                            onClick={() => { setEditingItem({ ...item }); setIsCreating(false); }}
+                            onClick={() => { setEditingItem({ ...item, photos: item.photos || [] }); setIsCreating(false); }}
                             className="p-1 text-emerald-800"
                           >
                             <Edit className="w-4 h-4" />
@@ -1482,27 +1844,284 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
           {/* 18. MEDIA LIBRARY */}
           {activeMenu === 'media' && (
             <div className="bg-white rounded-xl p-6 sm:p-8 border border-stone-200 shadow-xs space-y-6">
-              <div className="flex items-center justify-between border-b border-stone-200 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
                 <div>
                   <h2 className="text-xl font-serif font-bold text-stone-900">
                     Modul 18: Media Library & Asset Manager
                   </h2>
-                  <p className="text-xs text-stone-500">Unggah foto dokumentasi madrasah untuk digunakan di berita, fasilitas, dan galeri.</p>
+                  <p className="text-xs text-stone-500">
+                    Kelola foto madrasah. Tambah foto baru, ganti/perbarui foto yang ada, dan hapus foto dari repositori permanen.
+                  </p>
                 </div>
+                <button
+                  onClick={() => {
+                    setIsAddingMedia(!isAddingMedia);
+                    setReplacingMediaItem(null);
+                  }}
+                  className="px-4 py-2 bg-emerald-900 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isAddingMedia ? 'Tutup Form' : 'Tambah Foto Baru'}</span>
+                </button>
               </div>
 
-              {/* Upload Box */}
-              <div className="p-6 border-2 border-dashed border-emerald-300 rounded-2xl bg-emerald-50/40 text-center space-y-3">
-                <FolderOpen className="w-10 h-10 text-emerald-800 mx-auto" />
-                <div className="text-sm font-semibold text-emerald-950">
-                  Unggah Berkas Gambar / Foto Baru
+              {/* Form Tambah Foto Baru */}
+              {isAddingMedia && (
+                <div className="p-5 bg-emerald-50/50 rounded-xl border border-emerald-200 space-y-4">
+                  <div className="flex items-center justify-between border-b border-emerald-100 pb-2">
+                    <h3 className="font-serif font-bold text-sm text-emerald-950 flex items-center gap-1.5">
+                      <Plus className="w-4 h-4 text-emerald-800" />
+                      <span>Tambah Foto Baru ke Media Library</span>
+                    </h3>
+                    <button
+                      onClick={() => setIsAddingMedia(false)}
+                      className="text-stone-400 hover:text-stone-600 p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <label className="block font-semibold mb-1 text-stone-800">Judul Foto *</label>
+                      <input
+                        type="text"
+                        value={newMediaForm.title}
+                        onChange={(e) => setNewMediaForm({ ...newMediaForm, title: e.target.value })}
+                        placeholder="Contoh: Upacara Hari Santri / Ruang Komputer"
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold mb-1 text-stone-800">Kategori Media</label>
+                      <select
+                        value={newMediaForm.category}
+                        onChange={(e) => setNewMediaForm({ ...newMediaForm, category: e.target.value })}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                      >
+                        <option value="Gedung dan lingkungan madrasah">Gedung dan lingkungan madrasah</option>
+                        <option value="Kegiatan siswa">Kegiatan siswa</option>
+                        <option value="Kegiatan pembelajaran">Kegiatan pembelajaran</option>
+                        <option value="Kegiatan guru">Kegiatan guru</option>
+                        <option value="Praktik komputer">Praktik komputer</option>
+                        <option value="Praktik laboratorium">Praktik laboratorium</option>
+                        <option value="Keterampilan menjahit">Keterampilan menjahit</option>
+                        <option value="Kegiatan keagamaan">Kegiatan keagamaan</option>
+                        <option value="Kegiatan pelatihan">Kegiatan pelatihan</option>
+                        <option value="Prestasi siswa">Prestasi siswa</option>
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold mb-1 text-stone-800">Pilih Berkas Foto atau Masukkan URL</label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <label className="cursor-pointer px-4 py-2 bg-emerald-900 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 shadow-xs">
+                          <UploadCloud className="w-4 h-4" />
+                          <span>Pilih File dari Komputer</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleNewMediaFileUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          value={newMediaForm.imageUrl}
+                          onChange={(e) => setNewMediaForm({ ...newMediaForm, imageUrl: e.target.value })}
+                          placeholder="Atau tempel URL gambar langsung (https://...)"
+                          className="flex-1 px-3 py-2 border border-stone-300 rounded-lg bg-white text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold mb-1 text-stone-800">Keterangan / Caption Singkat</label>
+                      <input
+                        type="text"
+                        value={newMediaForm.caption}
+                        onChange={(e) => setNewMediaForm({ ...newMediaForm, caption: e.target.value })}
+                        placeholder="Keterangan singkat dokumentasi foto..."
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white text-xs"
+                      />
+                    </div>
+
+                    {/* Live Preview */}
+                    {newMediaForm.imageUrl && (
+                      <div className="sm:col-span-2 p-3 bg-white rounded-lg border border-stone-200 flex items-center gap-3">
+                        <div className="w-20 h-16 rounded overflow-hidden bg-stone-100 border border-stone-200 shrink-0">
+                          <img
+                            src={newMediaForm.imageUrl}
+                            alt="Preview"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="text-[11px] text-stone-600 truncate flex-1">
+                          <div className="font-semibold text-stone-900 truncate">{newMediaForm.title || 'Foto Baru'}</div>
+                          <div className="text-stone-400 truncate">{newMediaForm.imageUrl}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2 border-t border-emerald-100">
+                    <button
+                      onClick={() => setIsAddingMedia(false)}
+                      className="px-3 py-1.5 border border-stone-300 bg-white text-stone-700 rounded-lg text-xs hover:bg-stone-50"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      onClick={handleSaveNewMedia}
+                      className="px-4 py-1.5 bg-emerald-900 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800 flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Simpan Foto ke Media Library</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="max-w-xs mx-auto text-xs">
+              )}
+
+              {/* Form Ganti Foto (Modal / Edit Bar) */}
+              {replacingMediaItem && (
+                <div className="p-5 bg-amber-50/70 rounded-xl border border-amber-300 space-y-4 animate-in fade-in">
+                  <div className="flex items-center justify-between border-b border-amber-200 pb-2">
+                    <h3 className="font-serif font-bold text-sm text-amber-950 flex items-center gap-1.5">
+                      <RefreshCw className="w-4 h-4 text-amber-700" />
+                      <span>Ganti Foto Media: "{replacingMediaItem.title}"</span>
+                    </h3>
+                    <button
+                      onClick={() => setReplacingMediaItem(null)}
+                      className="text-stone-400 hover:text-stone-600 p-1"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    {/* Visual Comparison: Foto Sekarang vs Foto Pengganti */}
+                    <div className="sm:col-span-2 flex flex-col sm:flex-row gap-4 p-3 bg-white rounded-lg border border-amber-200">
+                      <div className="space-y-1">
+                        <div className="text-[10px] uppercase font-bold text-stone-500">Foto Saat Ini:</div>
+                        <div className="w-28 h-20 rounded bg-stone-100 overflow-hidden border border-stone-200">
+                          <img
+                            src={replacingMediaItem.imageUrl}
+                            alt="Current"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex-1 space-y-1">
+                        <div className="text-[10px] uppercase font-bold text-amber-800">Foto Pengganti Baru:</div>
+                        <div className="flex items-start gap-3">
+                          <div className="w-28 h-20 rounded bg-amber-50 overflow-hidden border border-amber-300 shrink-0">
+                            {replacingImageUrl ? (
+                              <img
+                                src={replacingImageUrl}
+                                alt="Replacement preview"
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-amber-600 text-[10px]">
+                                Menunggu foto baru
+                              </div>
+                            )}
+                          </div>
+                          <div className="space-y-2 flex-1">
+                            <label className="cursor-pointer inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold shadow-xs">
+                              <UploadCloud className="w-3.5 h-3.5" />
+                              <span>Pilih File Pengganti dari Komputer</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handleReplaceFileUpload}
+                                className="hidden"
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              value={replacingImageUrl}
+                              onChange={(e) => setReplacingImageUrl(e.target.value)}
+                              placeholder="Atau tempel URL foto baru di sini..."
+                              className="w-full px-3 py-1.5 border border-stone-300 rounded text-xs"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold mb-1 text-stone-800">Judul Foto</label>
+                      <input
+                        type="text"
+                        value={replacingTitle}
+                        onChange={(e) => setReplacingTitle(e.target.value)}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold mb-1 text-stone-800">Kategori Media</label>
+                      <select
+                        value={replacingCategory}
+                        onChange={(e) => setReplacingCategory(e.target.value)}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white"
+                      >
+                        <option value="Gedung dan lingkungan madrasah">Gedung dan lingkungan madrasah</option>
+                        <option value="Kegiatan siswa">Kegiatan siswa</option>
+                        <option value="Kegiatan pembelajaran">Kegiatan pembelajaran</option>
+                        <option value="Kegiatan guru">Kegiatan guru</option>
+                        <option value="Praktik komputer">Praktik komputer</option>
+                        <option value="Praktik laboratorium">Praktik laboratorium</option>
+                        <option value="Keterampilan menjahit">Keterampilan menjahit</option>
+                        <option value="Kegiatan keagamaan">Kegiatan keagamaan</option>
+                        <option value="Kegiatan pelatihan">Kegiatan pelatihan</option>
+                        <option value="Prestasi siswa">Prestasi siswa</option>
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold mb-1 text-stone-800">Keterangan / Caption Foto</label>
+                      <input
+                        type="text"
+                        value={replacingCaption}
+                        onChange={(e) => setReplacingCaption(e.target.value)}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg bg-white text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2 border-t border-amber-200">
+                    <button
+                      onClick={() => setReplacingMediaItem(null)}
+                      className="px-3 py-1.5 border border-stone-300 bg-white text-stone-700 rounded-lg text-xs hover:bg-stone-50"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      onClick={handleSaveReplaceMedia}
+                      className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Simpan Penggantian Foto</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Category Filter Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-stone-50 p-3 rounded-xl border border-stone-200 text-xs">
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-stone-500" />
+                  <span className="font-semibold text-stone-700">Filter Kategori:</span>
                   <select
-                    value={uploadCategory}
-                    onChange={(e) => setUploadCategory(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-stone-300 rounded-lg bg-white mb-2"
+                    value={mediaCategoryFilter}
+                    onChange={(e) => setMediaCategoryFilter(e.target.value)}
+                    className="px-3 py-1.5 bg-white border border-stone-300 rounded-lg text-xs font-medium"
                   >
+                    <option value="Semua">Semua Kategori ({(db.gallery || []).length})</option>
                     <option value="Gedung dan lingkungan madrasah">Gedung dan lingkungan madrasah</option>
                     <option value="Kegiatan siswa">Kegiatan siswa</option>
                     <option value="Kegiatan pembelajaran">Kegiatan pembelajaran</option>
@@ -1512,46 +2131,79 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToPublic }
                     <option value="Prestasi siswa">Prestasi siswa</option>
                   </select>
                 </div>
-
-                <label className="inline-block px-5 py-2 bg-emerald-900 text-white rounded-lg text-xs font-semibold cursor-pointer hover:bg-emerald-800 transition-colors shadow-xs">
-                  <span>Pilih File dari Komputer</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </label>
+                <div className="text-stone-500 text-[11px]">
+                  Menampilkan {(db.gallery || []).filter(g => mediaCategoryFilter === 'Semua' || g.category === mediaCategoryFilter).length} foto
+                </div>
               </div>
 
-              {/* Existing Gallery Grid */}
+              {/* Gallery Grid with Replace, Delete, Copy URL */}
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-stone-700">Aset Media Tersedia:</div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {db.gallery.map((item) => (
-                    <div key={item.id} className="border border-stone-200 rounded-lg overflow-hidden bg-white text-xs group">
-                      <div className="aspect-[4/3] bg-stone-100 overflow-hidden">
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                        />
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {(db.gallery || [])
+                    .filter((item) => mediaCategoryFilter === 'Semua' || item.category === mediaCategoryFilter)
+                    .map((item) => (
+                      <div
+                        key={item.id}
+                        className="border border-stone-200 rounded-xl overflow-hidden bg-white text-xs shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
+                      >
+                        <div className="aspect-[4/3] bg-stone-100 overflow-hidden relative">
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[9.5px] font-semibold bg-black/60 backdrop-blur-xs text-white">
+                            {item.category}
+                          </div>
+                        </div>
+
+                        <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                          <div>
+                            <div className="font-bold text-stone-900 text-xs line-clamp-1">{item.title}</div>
+                            {item.caption && (
+                              <div className="text-[11px] text-stone-500 line-clamp-2 mt-0.5">{item.caption}</div>
+                            )}
+                            <div className="text-[10px] text-stone-400 font-mono mt-1">{item.date}</div>
+                          </div>
+
+                          <div className="pt-2 border-t border-stone-100 space-y-1.5">
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {/* Ganti Foto Button */}
+                              <button
+                                onClick={() => handleStartReplaceMedia(item)}
+                                className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded text-[10.5px] font-semibold flex items-center justify-center gap-1 transition-colors"
+                                title="Ganti foto ini dengan foto lain"
+                              >
+                                <RefreshCw className="w-3 h-3 text-amber-700" />
+                                <span>Ganti Foto</span>
+                              </button>
+
+                              {/* Hapus Foto Button */}
+                              <button
+                                onClick={() => handleDeleteMediaItem(item.id, item.title)}
+                                className="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 rounded text-[10.5px] font-semibold flex items-center justify-center gap-1 transition-colors"
+                                title="Hapus foto dari Media Library"
+                              >
+                                <Trash2 className="w-3 h-3 text-rose-600" />
+                                <span>Hapus Foto</span>
+                              </button>
+                            </div>
+
+                            {/* Salin URL Button */}
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(item.imageUrl);
+                                showToast('URL foto berhasil disalin ke clipboard!');
+                              }}
+                              className="w-full py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[10px] font-medium flex items-center justify-center gap-1 transition-colors"
+                            >
+                              <LinkIcon className="w-3 h-3 text-stone-500" />
+                              <span>Salin URL Foto</span>
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <div className="p-2 space-y-1">
-                        <div className="font-semibold truncate text-[11px]">{item.title}</div>
-                        <div className="text-[10px] text-stone-400 truncate">{item.category}</div>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(item.imageUrl);
-                            showToast('URL foto disalin ke clipboard!');
-                          }}
-                          className="w-full text-center py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[10px] font-medium"
-                        >
-                          Salin URL Foto
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </div>
             </div>

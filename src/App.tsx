@@ -15,14 +15,12 @@ import { GTKView } from './components/views/GTKView';
 import { ContactView } from './components/views/ContactView';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { LoginModal } from './components/public/LoginModal';
-import { PMBMModal } from './components/public/PMBMModal';
 import { ShieldCheck, Edit, ExternalLink, Sparkles } from 'lucide-react';
 
 const MainApp: React.FC = () => {
   const { isAuthenticated, currentUser } = useMadrasah();
   const [currentView, setCurrentView] = useState<string>('home');
   const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [pmbmModalOpen, setPmbmModalOpen] = useState(false);
 
   // If in admin view and authenticated, show full admin dashboard
   if (currentView === 'admin' && isAuthenticated) {
@@ -57,7 +55,7 @@ const MainApp: React.FC = () => {
         currentView={currentView}
         onNavigate={(view) => setCurrentView(view)}
         onOpenLogin={() => setLoginModalOpen(true)}
-        onOpenPMBM={() => setPmbmModalOpen(true)}
+        onOpenPMBM={() => setCurrentView('pmbm')}
       />
 
       {/* Main Public Content */}
@@ -65,7 +63,7 @@ const MainApp: React.FC = () => {
         {currentView === 'home' && (
           <HomeView
             onNavigate={(view) => setCurrentView(view)}
-            onOpenPMBM={() => setPmbmModalOpen(true)}
+            onOpenPMBM={() => setCurrentView('pmbm')}
           />
         )}
         {currentView === 'profil' && (
@@ -77,7 +75,7 @@ const MainApp: React.FC = () => {
         {currentView === 'akademik' && (
           <AcademicView
             onNavigate={(view) => setCurrentView(view)}
-            onOpenPMBM={() => setPmbmModalOpen(true)}
+            onOpenPMBM={() => setCurrentView('pmbm')}
           />
         )}
         {currentView === 'program' && <ProgramView />}
@@ -85,9 +83,7 @@ const MainApp: React.FC = () => {
         {currentView === 'prestasi' && <AchievementView />}
         {currentView === 'berita' && <NewsView />}
         {currentView === 'galeri' && <GalleryView />}
-        {currentView === 'pmbm' && (
-          <PMBMView onOpenModal={() => setPmbmModalOpen(true)} />
-        )}
+        {currentView === 'pmbm' && <PMBMView />}
         {currentView === 'gtk' && <GTKView />}
         {currentView === 'kontak' && <ContactView />}
       </main>
@@ -105,12 +101,6 @@ const MainApp: React.FC = () => {
         onSuccess={() => {
           setCurrentView('admin');
         }}
-      />
-
-      {/* PMBM Registration Modal */}
-      <PMBMModal
-        isOpen={pmbmModalOpen}
-        onClose={() => setPmbmModalOpen(false)}
       />
     </div>
   );
