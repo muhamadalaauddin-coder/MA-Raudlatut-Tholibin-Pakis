@@ -1,0 +1,6 @@
+{
+  "name": "MA Raudlatut Tholibin Pakis Tayu Pati",
+  "description": "Website resmi dan Integrated Content Management System (CMS) MA Raudlatut Tholibin Pakis Tayu Pati dengan database permanen, profil, prestasi, fasilitas, PMBM, dan galeri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
