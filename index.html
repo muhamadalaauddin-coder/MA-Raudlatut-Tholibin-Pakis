@@ -17,15 +17,21 @@
     <script>
       // Suppress harmless Vite client WebSocket connection logs in container environment
       window.addEventListener('unhandledrejection', function(e) {
-        if (e.reason && (e.reason.message?.includes('WebSocket') || e.reason.stack?.includes('@vite/client'))) {
+        var str = String(e?.reason?.message || e?.reason || '');
+        var stack = String(e?.reason?.stack || '');
+        if (str.includes('WebSocket') || stack.includes('@vite/client') || stack.includes('createWebSocketModuleRunnerTransport')) {
           e.preventDefault();
+          e.stopImmediatePropagation();
         }
-      });
+      }, true);
       window.addEventListener('error', function(e) {
-        if (e.message?.includes('WebSocket') || e.filename?.includes('@vite/client')) {
+        var str = String(e?.message || '');
+        var fn = String(e?.filename || '');
+        if (str.includes('WebSocket') || fn.includes('@vite/client')) {
           e.preventDefault();
+          e.stopImmediatePropagation();
         }
-      });
+      }, true);
     </script>
   </head>
   <body class="bg-[#FBF9F5] text-stone-800 antialiased font-sans selection:bg-emerald-700 selection:text-white">

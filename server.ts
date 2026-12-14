@@ -289,12 +289,18 @@ async function startServer() {
 
   // --- VITE MIDDLEWARE OR STATIC SERVING ---
   if (!isProduction) {
-    const isHmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: isHmrDisabled ? false : { server: httpServer },
-        watch: isHmrDisabled ? null : {},
+        ws: {
+          server: httpServer,
+          clientPort: 443,
+        },
+        hmr: {
+          server: httpServer,
+          clientPort: 443,
+        },
+        watch: process.env.DISABLE_HMR === 'true' ? null : {},
       },
       appType: 'spa',
     });
